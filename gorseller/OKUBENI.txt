@@ -1,0 +1,15 @@
+Haber fotoğraflarını bu klasöre aşağıdaki adlarla (.jpg) ekleyin, sitede kendiliğinden görünür:
+
+2025-12-devlet-denetleme.jpg  ->  Devlet Denetleme Kurulu Başkanını ziyaret ettik
+2025-12-personel-prensipler.jpg  ->  Cumhurbaşkanlığı Personel ve Prensipler Genel Müdürünü ziyaret ettik
+2025-12-destek-mali.jpg  ->  Cumhurbaşkanlığı Destek ve Mali Hizmetler Genel Müdürünü ziyaret ettik
+2026-02-safa-kocoglu-gursoy.jpg  ->  Bakan Yardımcısı Safa Koçoğlu Gürsoy'u ziyaret ettik
+2026-02-enes-eminoglu.jpg  ->  Bakan Yardımcısı Enes Eminoğlu'nu ziyaret ettik
+2026-02-veli-ozan-cakir.jpg  ->  Spor Hizmetleri Genel Müdürünü ziyaret ettik
+2026-02-12-kariyer-soylesileri.jpg  ->  Kariyer Söyleşileri: Kariyer mesleklerin dünü, bugünü ve yarını
+2026-02-18-hamza-yerlikaya.jpg  ->  Bakan Yardımcısı Hamza Yerlikaya ile görüştük
+2026-03-06-kadinlar-gunu.jpg  ->  8 Mart Dünya Kadınlar Günü kutlu olsun
+2026-05-15-genel-kurul.jpg  ->  İlk genel kurulumuzu gerçekleştirdik
+2026-06-04-enes-efendioglu.jpg  ->  Gençlik Hizmetleri Genel Müdürünü ziyaret ettik
+2026-06-08-golbasi-kahvalti.jpg  ->  Gölbaşı Gençlik Evi'nde kahvaltıda buluştuk
+2026-08-mehmet-ata-ozturk.jpg  ->  Eğitim, Araştırma ve Koordinasyon Genel Müdürünü ziyaret ettik
