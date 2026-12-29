@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Üye paneli | GESKUDER (deneme)</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<header class="serit">
+  <div class="orta ust"><a class="marka" href="index.html"><img src="logo.png" alt="GESKUDER ana sayfa" width="52" height="52"><strong>Üye paneli</strong></a>
+  <div style="display:flex;align-items:center;gap:20px"><span id="kim"></span><a id="yonetime" href="yonetim.html" hidden>Yönetim</a><button type="button" class="metin-dugme" onclick="cikis()">Çıkış</button></div></div>
+  <nav class="orta sekme" id="sekme" aria-label="Panel menüsü"></nav>
+</header>
+<main class="orta icerik">
+  <div id="mesaj" class="not" role="status" hidden></div>
+  <div id="govde" hidden>
+    <section id="b-aidat" class="dikey" style="gap:36px">
+      <div class="baslik" style="margin:0"><div><h1 id="durum"></h1><p id="durum-alt" style="margin-top:8px"></p></div><div><label for="yil">Yıl</label><select id="yil" style="min-width:120px"></select></div></div>
+      <div id="aylar" class="aylar"></div>
+      <div class="iki">
+        <div style="flex:1 1 460px"><div class="baslik" style="margin-bottom:8px"><h3>Ödeme geçmişi</h3><span id="toplam"></span></div>
+          <div class="kaydir"><table><thead><tr><th scope="col">Tarih</th><th scope="col">Dönem</th><th scope="col">Yöntem</th><th scope="col" class="sag">Tutar</th></tr></thead><tbody id="odemeler"></tbody></table></div></div>
+        <div class="odeme dikey" style="flex:1 1 300px;align-self:flex-start"><h3>Havaleyle ödeyin</h3>
+          <div><span class="soluk kucuk-yazi">Alıcı</span><br><strong>Gençlik ve Spor Kariyer Uzmanları Derneği</strong></div>
+          <div><span class="soluk kucuk-yazi">IBAN</span><br><strong>Deneme sitesinde ödeme alınmaz</strong></div>
+          <div><span class="soluk kucuk-yazi">Açıklama</span><br><strong id="aciklama"></strong></div>
+          <button type="button" class="dugme" id="kopyala">Açıklamayı kopyala</button></div>
+      </div>
+    </section>
+    <section id="b-duyuru" hidden><h1 style="margin-bottom:20px">Duyurular</h1><div id="duyurular" style="max-width:760px"></div></section>
+    <section id="b-belge" hidden><h1 style="margin-bottom:20px">Belgeler</h1><div id="belgeler" class="liste" style="max-width:760px"></div></section>
+    <section id="b-profil" hidden><form id="profil" style="max-width:560px"><h1>Profilim</h1>
+      <div><label for="p-ad">Ad soyad</label><input id="p-ad" readonly></div>
+      <div><label for="p-eposta">E-posta</label><input id="p-eposta" readonly></div>
+      <p class="soluk kucuk-yazi">Ad ve e-posta değişikliğini yönetim yapar.</p>
+      <div><label for="p-birim">Birim</label><input id="p-birim" maxlength="160"></div>
+      <div><label for="p-tel">Telefon</label><input id="p-tel" type="tel" maxlength="30"></div>
+      <button class="dugme" id="p-kaydet" style="align-self:flex-start">Bilgileri kaydet</button>
+      <div id="p-mesaj" class="not" role="status" hidden></div></form></section>
+  </div>
+</main>
+<script src="supabase.js"></script><script src="ayar.js"></script><script src="deneme.js"></script><script src="ortak.js"></script>
+<script>
+(async () => {
+  try {
+    const k = await oturumGerekli(); if (!k) return;
+    $('yonetime').hidden = !(await yoneticiMi());
+    // Yönetici tüm üyeleri görebildiği için kendi kaydı ayrıca süzülür.
+    const uye = (await sor(db.from('uyeler').select('*').eq('kullanici_id', k.id)))[0];
+    if (!uye) return bildir($('mesaj'), 'Hesabınız bir üye kaydıyla eşleşmiyor. Yönetimle iletişime geçin.');
+    const [donem, odeme, duyuru, belge] = await Promise.all([
+      sor(db.from('aidat_donemleri').select('*').order('bas')),
+      sor(db.from('odemeler').select('*').eq('uye_id', uye.id).order('tarih', { ascending: false })),
+      sor(db.from('duyurular').select('*').order('tarih', { ascending: false })),
+      sor(db.from('belgeler').select('*').order('id'))
+    ]);
+    $('kim').textContent = uye.ad; $('govde').hidden = false;
+    sekmeler($('sekme'), [['aidat', 'Aidatım'], ['duyuru', 'Duyurular'], ['belge', 'Belgeler'], ['profil', 'Profilim']]);
+
+    const yillar = [...new Set(donem.map((d) => d.yil))].sort((a, b) => b - a), buYil = new Date().getFullYear();
+    $('yil').replaceChildren(...yillar.map((y) => el('option', { value: y }, String(y))));
+    if (yillar.includes(buYil)) $('yil').value = buYil;
+    const ciz = () => {
+      const y = Number($('yil').value), ds = donem.filter((d) => d.yil === y && d.bitis >= uye.uyelik_tarihi);
+      const od = new Map(odeme.map((o) => [o.donem_id, o])), acik = ds.filter((d) => !od.has(d.id)), os = odeme.filter((o) => ds.some((d) => d.id === o.donem_id));
+      const borc = acik.reduce((t, d) => t + Number(d.tutar), 0);
+      $('durum').textContent = !ds.length ? 'Aidat tanımlı değil' : borc ? tl(borc) + ' aidat borcunuz var' : 'Aidat borcunuz yok';
+      $('durum-alt').textContent = borc ? 'Ödenmeyen: ' + acik.map((d) => d.ad).join(', ') : ds.length ? y + ' aidatınız tamam.' : '';
+      $('aylar').replaceChildren(...ds.map((d) => el('div', { class: 'ay' + (od.has(d.id) ? ' odendi' : '') }, el('strong', {}, d.ad), od.has(d.id) ? 'Ödendi' : tl(d.tutar))));
+      $('toplam').textContent = y + ' toplamı ' + tl(os.reduce((t, o) => t + Number(o.tutar), 0));
+      $('odemeler').replaceChildren(...(os.length ? os.map((o) => el('tr', {}, el('td', {}, gun(o.tarih)), el('td', {}, ds.find((d) => d.id === o.donem_id).ad), el('td', {}, o.yontem), el('td', { class: 'sag' }, tl(o.tutar)))) : [el('tr', {}, el('td', { colspan: 4 }, 'Kayıtlı ödeme yok.'))]));
+      $('aciklama').textContent = uye.ad + ', ' + y + ' aidatı';
+    };
+    ciz(); $('yil').onchange = ciz;
+    $('kopyala').onclick = async () => { try { await navigator.clipboard.writeText($('aciklama').textContent); $('kopyala').textContent = 'Kopyalandı'; } catch (e) { $('kopyala').textContent = 'Kopyalanamadı, elle seçin'; } };
+    $('duyurular').replaceChildren(...(duyuru.length ? duyuru.map(haberKutusu) : [el('p', {}, 'Henüz duyuru yok.')]));
+    $('belgeler').replaceChildren(...belge.map((b) => el('div', {}, el('strong', {}, b.ad), b.baglanti ? el('a', { href: b.baglanti, rel: 'noopener' }, 'Aç') : el('span', { class: 'soluk' }, 'Dosya eklenecek'))));
+    $('p-ad').value = uye.ad; $('p-eposta').value = uye.eposta; $('p-birim').value = uye.birim; $('p-tel').value = uye.telefon;
+    $('profil').onsubmit = (o) => { o.preventDefault(); calistir($('p-kaydet'), $('p-mesaj'), async () => { await sor(db.rpc('profil_guncelle', { p_birim: $('p-birim').value, p_telefon: $('p-tel').value })); bildir($('p-mesaj'), 'Bilgileriniz kaydedildi.'); }); };
+  } catch (e) { bildir($('mesaj'), hataMetni(e)); }
+})();
+</script>
+</body>
+</html>

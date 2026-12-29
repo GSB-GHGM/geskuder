@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Yönetici paneli | GESKUDER (deneme)</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<header class="serit">
+  <div class="orta ust"><a class="marka" href="index.html"><img src="logo.png" alt="GESKUDER ana sayfa" width="52" height="52"><strong>Yönetim</strong></a><button type="button" class="metin-dugme" onclick="cikis()">Çıkış</button></div>
+  <nav class="orta sekme" id="sekme" aria-label="Yönetim menüsü"></nav>
+</header>
+<main class="orta icerik dikey" style="gap:24px">
+  <div id="mesaj" class="not" role="status" hidden></div>
+  <div id="govde" hidden>
+    <section id="b-uye" class="dikey" style="gap:24px">
+      <div class="baslik" style="margin:0"><h1>Üyeler ve aidatlar</h1><div><label for="yil">Yıl</label><select id="yil" style="min-width:120px"></select></div></div>
+      <div class="sayilar"><div class="sayi l"><b id="s-toplanan"></b>Toplanan</div><div class="sayi k"><b id="s-kalan"></b>Bekleyen aidat</div><div class="sayi"><b id="s-borclu"></b>Borcu olan üye</div></div>
+      <div class="satir"><div><label for="ara">Üye ara</label><input id="ara" type="search" placeholder="Ad veya birim"></div><div><label for="suz">Aidat durumu</label><select id="suz"><option value="hepsi">Tüm üyeler</option><option value="borclu">Borcu olanlar</option><option value="tamam">Ödemesi tamam</option></select></div></div>
+      <table class="uyeler"><thead><tr><th scope="col">Üye</th><th scope="col">Birim</th><th scope="col">Ödeme</th><th scope="col" class="sag">Borç</th><th scope="col" class="sag">İşlem</th></tr></thead><tbody id="uyeler"></tbody></table>
+      <details><summary>Yeni üye ekle</summary><form id="uye-ekle"><div class="satir"><div><label for="u-ad">Ad soyad</label><input id="u-ad" required minlength="2" maxlength="120"></div><div><label for="u-birim">Birim</label><input id="u-birim" maxlength="160"></div><div><label for="u-eposta">E-posta</label><input id="u-eposta" type="email" required maxlength="200"></div><button class="dugme" id="u-kaydet">Ekle</button></div></form></details>
+      <details><summary>Yeni yılın aidatını tanımla</summary><form id="aidat-ekle"><div class="satir"><div><label for="a-yil">Yıl</label><input id="a-yil" type="number" min="2020" max="2100" required></div><div><label for="a-tur">Ödeme düzeni</label><select id="a-tur"><option value="aylik">Aylık (12 dönem)</option><option value="yillik">Yıllık (tek dönem)</option></select></div><div><label for="a-tutar">Dönem tutarı (TL)</label><input id="a-tutar" type="number" min="1" step="0.01" required></div><button class="dugme" id="a-kaydet">Tanımla</button></div></form></details>
+    </section>
+    <section id="b-basvuru" hidden><h1 style="margin-bottom:20px">Üyelik başvuruları</h1><div id="basvurular" class="liste" style="max-width:860px"></div></section>
+    <section id="b-haber" hidden class="iki">
+      <form id="duyuru" style="flex:1 1 360px"><h1>Duyuru ekle</h1>
+        <div><label for="h-baslik">Başlık</label><input id="h-baslik" required maxlength="200"></div>
+        <div><label for="h-metin">Metin</label><textarea id="h-metin" rows="6" maxlength="5000"></textarea></div>
+        <div><label for="h-hedef">Kim görsün?</label><select id="h-hedef"><option value="herkes">Herkes</option><option value="uyeler">Yalnızca üyeler</option></select></div>
+        <button class="dugme" id="h-kaydet" style="align-self:flex-start">Yayınla</button></form>
+      <div style="flex:1 1 340px"><h3 style="margin-bottom:14px">Yayındakiler</h3><div id="duyurular" class="liste"></div></div>
+    </section>
+  </div>
+</main>
+<script src="supabase.js"></script><script src="ayar.js"></script><script src="deneme.js"></script><script src="ortak.js"></script>
+<script>
+const m = $('mesaj'); let uyeler = [], ozet = [];
+const yil = () => Number($('yil').value);
+
+async function yillariGetir(sec) {
+  const y = [...new Set((await sor(db.from('aidat_donemleri').select('yil'))).map((d) => d.yil))].sort((a, b) => b - a);
+  $('yil').replaceChildren(...y.map((x) => el('option', { value: x }, String(x))));
+  if (y.includes(sec)) $('yil').value = sec;
+}
+async function uyeleriGetir() {
+  [uyeler, ozet] = await Promise.all([sor(db.from('uyeler').select('*').order('ad')), sor(db.from('aidat_ozet').select('*').eq('yil', yil()))]);
+  ciz();
+}
+function ciz() {
+  const oz = new Map(ozet.map((o) => [o.uye_id, o])), bos = { donem_sayisi: 0, odenen_sayisi: 0, odenen: 0, kalan: 0 };
+  const t = (k) => ozet.reduce((a, o) => a + Number(o[k]), 0);
+  $('s-toplanan').textContent = tl(t('odenen')); $('s-kalan').textContent = tl(t('kalan'));
+  $('s-borclu').textContent = ozet.filter((o) => o.kalan > 0).length + ' / ' + uyeler.length;
+  const q = $('ara').value.trim().toLocaleLowerCase('tr'), s = $('suz').value;
+  const liste = uyeler.filter((u) => { const o = oz.get(u.id) || bos; return (!q || (u.ad + ' ' + u.birim).toLocaleLowerCase('tr').includes(q)) && (s === 'hepsi' || (s === 'borclu') === (o.kalan > 0)); });
+  $('uyeler').replaceChildren(...(liste.length ? liste.map((u) => {
+    const o = oz.get(u.id) || bos, d = el('button', { type: 'button', class: 'dugme ikinci kucuk', 'aria-label': u.ad + ' için bir dönem ödendi' }, 'Ödeme işle');
+    d.onclick = () => calistir(d, m, async () => {
+      const no = await sor(db.rpc('odeme_isle', { p_uye: u.id, p_yil: yil() })); await uyeleriGetir();
+      bildir(m, u.ad + ' için ödeme işlendi.', async (e) => calistir(e.target, m, async () => { await sor(db.from('odemeler').delete().eq('id', no)); await uyeleriGetir(); bildir(m, 'İşlem geri alındı.'); }));
+    });
+    return el('tr', {}, el('th', { scope: 'row' }, u.ad), el('td', { class: 'birim' }, u.birim),
+      el('td', {}, el('div', { class: 'cubuk', 'aria-hidden': 'true' }, el('i', { style: 'width:' + (o.donem_sayisi ? Math.round(o.odenen_sayisi / o.donem_sayisi * 100) : 0) + '%' })), el('span', { class: 'kucuk-yazi' }, o.odenen_sayisi + '/' + o.donem_sayisi + ' dönem')),
+      el('td', { class: 'sag' }, el('strong', {}, tl(o.kalan))), el('td', { class: 'sag' }, o.kalan > 0 ? d : 'Tamam'));
+  }) : [el('tr', {}, el('td', { colspan: 5 }, 'Bu aramaya uyan üye yok.'))]));
+}
+async function basvurulariGetir() {
+  const b = await sor(db.from('basvurular').select('*').eq('durum', 'bekliyor').order('id'));
+  $('d-basvuru').textContent = 'Başvurular (' + b.length + ')';
+  $('basvurular').replaceChildren(...(b.length ? b.map((x) => {
+    const dugme = (kabul) => el('button', { type: 'button', class: 'dugme kucuk ' + (kabul ? 'koyu' : 'ikinci'), onclick: (e) => calistir(e.target, m, async () => {
+      await sor(db.rpc('basvuru_sonuclandir', { p_no: x.id, p_kabul: kabul })); await Promise.all([basvurulariGetir(), uyeleriGetir()]); bildir(m, x.ad + (kabul ? ' üye listesine eklendi.' : ' başvurusu reddedildi.'));
+    }) }, kabul ? 'Kabul et' : 'Reddet');
+    return el('div', {}, el('div', {}, el('strong', {}, x.ad), el('br'), x.birim, el('br'), el('span', { class: 'soluk' }, x.eposta)), el('div', { class: 'dugmeler' }, dugme(true), dugme(false)));
+  }) : [el('p', {}, 'Bekleyen başvuru yok.')]));
+}
+async function duyurulariGetir() {
+  const d = await sor(db.from('duyurular').select('*').order('tarih', { ascending: false }));
+  $('duyurular').replaceChildren(...d.map((x) => {
+    const sil = el('button', { type: 'button', class: 'metin-dugme' }, 'Kaldır'); let emin = false;
+    sil.onclick = () => { if (!emin) { emin = true; sil.textContent = 'Kalıcı olarak kaldır'; return; } calistir(sil, m, async () => { await sor(db.from('duyurular').delete().eq('id', x.id)); await duyurulariGetir(); bildir(m, 'Duyuru kaldırıldı.'); }); };
+    return el('div', {}, el('div', { style: 'flex:1 1 200px' }, el('strong', {}, x.baslik), el('br'), el('span', { class: 'soluk kucuk-yazi' }, haberTarihi(x) + ', ' + (x.hedef === 'uyeler' ? 'yalnızca üyeler' : 'herkes'))), sil);
+  }));
+}
+$('ara').oninput = ciz; $('suz').onchange = ciz;
+$('yil').onchange = () => uyeleriGetir().catch((e) => bildir(m, hataMetni(e)));
+$('uye-ekle').onsubmit = (o) => { o.preventDefault(); calistir($('u-kaydet'), m, async () => {
+  await sor(db.from('uyeler').insert({ ad: $('u-ad').value.trim(), birim: $('u-birim').value.trim(), eposta: $('u-eposta').value.trim() })); $('uye-ekle').reset(); await uyeleriGetir(); bildir(m, 'Üye eklendi.'); }); };
+$('aidat-ekle').onsubmit = (o) => { o.preventDefault(); calistir($('a-kaydet'), m, async () => {
+  const y = Number($('a-yil').value); await sor(db.rpc('aidat_tanimla', { p_yil: y, p_aylik: $('a-tur').value === 'aylik', p_tutar: Number($('a-tutar').value) })); $('aidat-ekle').reset(); await yillariGetir(y); await uyeleriGetir(); bildir(m, y + ' aidatı tanımlandı.'); }); };
+$('duyuru').onsubmit = (o) => { o.preventDefault(); calistir($('h-kaydet'), m, async () => {
+  await sor(db.from('duyurular').insert({ baslik: $('h-baslik').value.trim(), metin: $('h-metin').value.trim(), hedef: $('h-hedef').value })); $('duyuru').reset(); await duyurulariGetir(); bildir(m, 'Duyuru yayınlandı.'); }); };
+(async () => {
+  try {
+    if (!(await oturumGerekli())) return;
+    if (!(await yoneticiMi())) return location.replace('panel.html');
+    $('govde').hidden = false;
+    sekmeler($('sekme'), [['uye', 'Üyeler ve aidatlar'], ['basvuru', 'Başvurular'], ['haber', 'Duyurular']], () => bildir(m, ''));
+    await yillariGetir(new Date().getFullYear());
+    await Promise.all([uyeleriGetir(), basvurulariGetir(), duyurulariGetir()]);
+  } catch (e) { bildir(m, hataMetni(e)); }
+})();
+</script>
+</body>
+</html>

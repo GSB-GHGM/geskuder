@@ -1,0 +1,73 @@
+'use strict';
+const hazir = !!(window.AYAR.adres && window.AYAR.anahtar);
+// Örnek hesapla girildiyse veya veritabanı bağlı değilse uydurma veriler kullanılır.
+const db = hazir && !DENEME.acik() ? supabase.createClient(window.AYAR.adres, window.AYAR.anahtar) : DENEME.db;
+
+const $ = (id) => document.getElementById(id);
+
+// Metinleri her zaman düz yazı olarak basar; veritabanından gelen hiçbir şey HTML olarak çalışmaz.
+function el(etiket, ozellik = {}, ...cocuk) {
+  const n = document.createElement(etiket);
+  for (const [k, v] of Object.entries(ozellik)) {
+    if (k === 'class') n.className = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (v !== null && v !== undefined && v !== false) n.setAttribute(k, v);
+  }
+  n.append(...cocuk.filter((c) => c !== null && c !== undefined));
+  return n;
+}
+const tl = (n) => Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' TL';
+const gun = (t) => t.split('-').reverse().join('.');
+
+function hataMetni(e) {
+  const m = (e && e.message) || '';
+  if (/invalid login/i.test(m)) return 'Kullanıcı adı veya parola hatalı.';
+  if (/rate limit|too many/i.test(m)) return 'Çok sık denendi. Biraz bekleyip yeniden deneyin.';
+  if (/duplicate key/i.test(m)) return 'Bu kayıt zaten var.';
+  if (/fetch|network/i.test(m)) return 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.';
+  if (/check constraint/i.test(m)) return 'Bilgilerden biri eksik ya da çok uzun.';
+  if (/^[A-ZÇĞİÖŞÜ][^_]*$/.test(m) && /[çğıöşüÇĞİÖŞÜ]|yok$/.test(m)) return m + '.';
+  return 'İşlem tamamlanamadı. Yeniden deneyin.';
+}
+async function sor(istek) {
+  const { data, error } = await istek;
+  if (error) throw error;
+  return data;
+}
+function bildir(kutu, metin, geri) {
+  kutu.replaceChildren(el('span', {}, metin), ...(geri ? [el('button', { type: 'button', class: 'metin-dugme', onclick: geri }, 'Geri al')] : []));
+  kutu.hidden = !metin;
+}
+// Düğmeyi işlem bitene kadar kilitler, hatayı ekrana yazar.
+async function calistir(dugme, kutu, is) {
+  dugme.disabled = true;
+  try { await is(); } catch (e) { bildir(kutu, hataMetni(e)); } finally { dugme.disabled = false; }
+}
+async function oturumGerekli() {
+  const { data } = await db.auth.getSession();
+  if (!data.session) { location.replace('giris.html'); return null; }
+  if (DENEME.acik()) document.body.prepend(el('div', { class: 'taslak' }, 'Örnek hesap: bilgiler uydurmadır. Değişiklikleriniz yalnızca bu sekmede görünür, sekme kapanınca silinir.'));
+  return data.session.user;
+}
+const yoneticiMi = () => sor(db.rpc('yonetici_mi'));
+async function cikis() { await db.auth.signOut(); location.replace('giris.html'); }
+
+function sekmeler(kap, liste, acilinca) {
+  const ac = (k) => {
+    for (const [id] of liste) {
+      $('d-' + id).setAttribute('aria-pressed', String(id === k));
+      $('b-' + id).hidden = id !== k;
+    }
+    if (acilinca) acilinca(k);
+  };
+  kap.replaceChildren(...liste.map(([id, ad]) => el('button', { type: 'button', id: 'd-' + id, onclick: () => ac(id) }, ad)));
+  ac(liste[0][0]);
+}
+
+const haberTarihi = (x) => new Date(x.tarih + 'T12:00').toLocaleDateString('tr-TR', x.gun_belli === false ? { month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long', year: 'numeric' });
+function haberKutusu(x) {
+  // Fotoğraf gorseller klasörüne eklenince kendiliğinden görünür, yoksa yer kaplamaz.
+  const foto = x.gorsel ? el('img', { src: 'gorseller/' + x.gorsel, alt: '', loading: 'lazy', onerror: (o) => o.target.remove() }) : null;
+  return el('article', { class: 'haber' }, foto, el('span', { class: 'tarih' }, haberTarihi(x) + (x.hedef === 'uyeler' ? ', üyelere özel' : '')), el('h3', {}, x.baslik), el('p', {}, x.metin),
+    x.baglanti && x.baglanti.startsWith('https://') ? el('a', { href: x.baglanti, rel: 'noopener' }, 'Kaynağı gör') : null);
+}

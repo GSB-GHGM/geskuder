@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Üye girişi | GESKUDER (deneme)</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div class="giris">
+  <div class="giris-logo"><img src="logo.png" alt="GESKUDER logosu" width="260" height="260"><div>Gençlik ve Spor<br>Kariyer Uzmanları Derneği</div></div>
+  <main><div class="dikey">
+    <a href="index.html">Ana sayfaya dön</a>
+    <form id="giris">
+      <h1>Üye girişi</h1>
+      <div class="not" style="display:block"><strong>Siteyi denemek için</strong><br>Örnek üye: <b>deneme</b>, parola <b>deneme</b><br>Örnek yönetici: <b>admin</b>, parola <b>admin</b></div>
+      <div><label for="g-eposta">Kullanıcı adı veya e-posta</label><input id="g-eposta" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+      <div><label for="g-parola">Parola</label><input id="g-parola" type="password" required autocomplete="current-password"></div>
+      <button class="dugme" id="g-gir">Giriş yap</button>
+      <button type="button" class="metin-dugme" id="g-unut" style="align-self:flex-start">Parolamı unuttum</button>
+    </form>
+    <form id="yeni" hidden>
+      <h1>Yeni parola belirleyin</h1>
+      <div><label for="y-parola">Yeni parola (en az 10 karakter)</label><input id="y-parola" type="password" required minlength="10" autocomplete="new-password"></div>
+      <button class="dugme" id="y-kaydet">Parolayı kaydet</button>
+    </form>
+    <div id="mesaj" class="not" role="status" hidden></div>
+  </div></main>
+</div>
+<script src="supabase.js"></script><script src="ayar.js"></script><script src="deneme.js"></script><script src="ortak.js"></script>
+<script>
+const yonlendir = async () => location.replace((await yoneticiMi()) ? 'yonetim.html' : 'panel.html');
+let yenileme = /type=recovery/.test(location.hash);
+const yeniAc = () => { yenileme = true; $('giris').hidden = true; $('yeni').hidden = false; };
+{
+  db.auth.onAuthStateChange((olay) => { if (olay === 'PASSWORD_RECOVERY') yeniAc(); });
+  db.auth.getSession().then(({ data }) => { if (data.session) return yenileme ? yeniAc() : yonlendir(); }).catch((e) => bildir($('mesaj'), hataMetni(e)));
+}
+$('giris').addEventListener('submit', (o) => {
+  o.preventDefault();
+  // Örnek hesaplar gerçek oturumdan bağımsızdır; sayfa yeniden açılınca uydurma verilerle çalışır.
+  if (DENEME.gir($('g-eposta').value, $('g-parola').value)) return location.replace($('g-eposta').value.trim().toLowerCase() === 'admin' ? 'yonetim.html' : 'panel.html');
+  calistir($('g-gir'), $('mesaj'), async () => {
+    await sor(db.auth.signInWithPassword({ email: $('g-eposta').value.trim(), password: $('g-parola').value }));
+    await yonlendir();
+  });
+});
+$('g-unut').addEventListener('click', () => {
+  if (!hazir) return bildir($('mesaj'), 'Örnek hesapların parolası yukarıda yazıyor.');
+  const e = $('g-eposta').value.trim();
+  if (!e) return bildir($('mesaj'), 'Önce e-posta adresinizi yazın.');
+  calistir($('g-unut'), $('mesaj'), async () => {
+    await sor(db.auth.resetPasswordForEmail(e, { redirectTo: new URL('giris.html', location.href).href }));
+    bildir($('mesaj'), 'Bu adres kayıtlıysa parola yenileme bağlantısı gönderildi.');
+  });
+});
+$('yeni').addEventListener('submit', (o) => {
+  o.preventDefault();
+  calistir($('y-kaydet'), $('mesaj'), async () => { await sor(db.auth.updateUser({ password: $('y-parola').value })); await yonlendir(); });
+});
+</script>
+</body>
+</html>
