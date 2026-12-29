@@ -85,3 +85,9 @@ details{border:1.5px solid var(--cizgi);border-radius:8px;padding:4px 18px}summa
 }
 @media(max-width:640px){.sekme button{padding:13px 14px;font-size:15px}}
 .haber img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;margin-bottom:8px}
+.haber-yazi{display:flex;flex-direction:column;gap:6px}.haber p{white-space:pre-line}
+.haber.one{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center;gap:28px 48px;background:var(--pembe);border:0;border-radius:10px;padding:28px;margin-bottom:20px}
+.haber.one img{flex:0 1 340px;width:340px;aspect-ratio:auto;margin:0}.haber.one .haber-yazi{flex:1 1 380px;gap:14px}.haber.one h3{font-size:clamp(23px,2.8vw,30px);font-weight:800;line-height:1.2}.haber.one .dugme{align-self:flex-start}
+@media(max-width:640px){.haber.one{padding:18px}.haber.one img{flex:1 1 100%}.haber.one .haber-yazi{flex:1 1 100%}}
+.haber-bos{display:none}.haberler .haber-bos{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:4/3;background:var(--lacivert);border-radius:8px;margin-bottom:8px}
+.haber .haber-bos img{width:38%;aspect-ratio:1;border-radius:50%;margin:0}.haber.one .haber-bos{flex:0 1 340px;width:340px;margin:0}
