@@ -68,9 +68,23 @@ const haberTarihi = (x) => new Date(x.tarih + 'T12:00').toLocaleDateString('tr-T
 const haberBaglantisi = (x, sinif) => x.baglanti && x.baglanti.startsWith('https://')
   ? el('a', { href: x.baglanti, rel: 'noopener', class: sinif }, x.baglanti_yazi || (/instagram\.com/.test(x.baglanti) ? "Instagram'da gör" : 'Kaynağı gör')) : null;
 const mansette = (x) => x.manset && x.hedef === 'herkes' && (!x.manset_bitis || new Date(x.manset_bitis) > new Date());
+// Fotoğrafı henüz olmayan haberlerin kapak yazıları: üst satır, büyük yazı, renk (1 kırmızı, 2 lacivert, 3 pembe).
+const kapaklar = {
+  'mehmet-ata-ozturk': ['Genel Müdürlük ziyareti', 'Eğitim, Araştırma ve Koordinasyon', 2],
+  'enes-efendioglu': ['Genel Müdürlük ziyareti', 'Gençlik Hizmetleri', 1],
+  'kadinlar-gunu': ['Dünya Kadınlar Günü', '8 Mart', 3],
+  'hamza-yerlikaya': ['Bakan Yardımcısı', 'Hamza Yerlikaya', 2],
+  'safa-kocoglu-gursoy': ['Bakan Yardımcısı', 'Safa Koçoğlu Gürsoy', 1],
+  'enes-eminoglu': ['Bakan Yardımcısı', 'Enes Eminoğlu', 2],
+  'veli-ozan-cakir': ['Genel Müdürlük ziyareti', 'Spor Hizmetleri', 3],
+  'devlet-denetleme': ['Kurum ziyareti', 'Devlet Denetleme Kurulu', 2],
+  'personel-prensipler': ['Cumhurbaşkanlığı ziyareti', 'Personel ve Prensipler', 1],
+  'destek-mali': ['Cumhurbaşkanlığı ziyareti', 'Destek ve Mali Hizmetler', 3],
+};
 function haberKutusu(x) {
   // Fotoğraf gorseller klasörüne eklenince kendiliğinden görünür, yoksa logolu kapak çıkar.
-  const bos = () => el('div', { class: 'haber-bos' }, el('img', { src: 'logo.png', alt: '' }));
+  const k = kapaklar[Object.keys(kapaklar).find((a) => (x.gorsel || '').includes(a))] || (/kuruldu/.test(x.baslik) ? ['Kuruluş', '28 Kasım 2025', 1] : null);
+  const bos = () => el('div', { class: 'haber-bos' + (k ? ' yazili r' + k[2] : ''), 'aria-hidden': 'true' }, el('img', { src: 'logo.png', alt: '' }), k ? el('span', {}, k[0]) : null, k ? el('b', {}, k[1]) : null);
   const foto = x.gorsel ? el('img', { src: 'gorseller/' + x.gorsel, alt: '', onerror: (o) => o.target.replaceWith(bos()) }) : bos();
   return el('article', { class: 'haber' }, foto, el('div', { class: 'haber-yazi' },
     el('span', { class: 'tarih' }, haberTarihi(x) + (x.hedef === 'uyeler' ? ', üyelere özel' : '')), el('h3', {}, x.baslik), el('p', {}, x.metin), haberBaglantisi(x, '')));

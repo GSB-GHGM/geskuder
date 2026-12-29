@@ -108,3 +108,12 @@ details{border:1.5px solid var(--cizgi);border-radius:8px;padding:4px 18px}summa
 @media(max-width:640px){.haberli.kapak img{max-height:230px}.haberli .soz p{font-size:16px;-webkit-line-clamp:8}.kapak .orta{padding-bottom:80px}}
 @media(max-width:1100px){.haberli.kapak .orta{align-content:flex-start;align-items:flex-start;justify-content:flex-start}.haberli .soz{flex:0 0 auto;width:100%}}
 @media(max-width:640px){.haberli.kapak .orta{gap:20px;padding-top:24px}.haberli.kapak img{max-height:200px}.haberli .soz{gap:12px}.haberli .soz p{-webkit-line-clamp:12}}
+
+/* Fotoğrafı olmayan haberlerin yazılı kapağı */
+.haberler .haber-bos.yazili{position:relative;overflow:hidden;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:6px;padding:24px;color:#fff;--halka:#223d78;--serit:var(--kirmizi)}
+.haber-bos.yazili::before{content:'';position:absolute;right:-8%;top:-21%;width:56%;aspect-ratio:1;border-radius:50%;background:var(--halka);border:12px solid var(--serit)}
+.haber-bos.yazili>*{position:relative}.haber .haber-bos.yazili img{position:absolute;top:20px;right:20px;width:27%}
+.haber-bos.yazili span{font-size:15px;font-weight:600}.haber-bos.yazili b{font-family:Montserrat,Inter,sans-serif;font-weight:800;font-size:clamp(24px,2.3vw,30px);line-height:1.12;text-wrap:balance}
+.haberler .haber-bos.r1{background:var(--kirmizi);--halka:#a81d19;--serit:var(--lacivert)}
+.haberler .haber-bos.r3{background:var(--pembe);color:var(--lacivert);--halka:#fff;--serit:var(--kirmizi)}
+.haber img[src*="ka151"]{object-position:top}
