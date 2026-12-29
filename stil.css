@@ -34,13 +34,13 @@ form,.dikey{display:flex;flex-direction:column;gap:18px}
 .marka strong{font:800 20px Montserrat,sans-serif}.marka small{display:block;font-size:13px;color:var(--soluk)}
 .menu{display:flex;flex-wrap:wrap;align-items:center;gap:2px 22px;font-size:15px;font-weight:500}.menu a:not(.dugme){text-decoration:none;padding:11px 0}
 .kapak{background:var(--lacivert);color:#fff;position:relative;overflow:hidden}
-.kapak::before{content:"";position:absolute;right:-170px;top:50%;width:900px;height:900px;margin-top:-450px;border-radius:50%;background:radial-gradient(circle,#fff 0 260px,var(--lacivert) 261px 322px,var(--kirmizi) 323px 350px,#223d78 351px 440px,transparent 441px)}
+.kapak::before{content:"";position:absolute;right:max(calc(50% - 826px),-206px);top:50%;width:900px;height:900px;margin-top:-450px;border-radius:50%;background:radial-gradient(circle,#fff 0 260px,var(--lacivert) 261px 322px,var(--kirmizi) 323px 350px,#223d78 351px 440px,transparent 441px)}
 .kapak .orta{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:48px;min-height:560px;padding-block:64px}
 .kapak h1{color:#fff;font-size:clamp(34px,4.6vw,50px);line-height:1.08}
 .kapak .soz{flex:1 1 380px;max-width:580px;display:flex;flex-direction:column;gap:22px}.kapak .soz p{font-size:18px;color:#e3e9f6;max-width:480px}
 .kapak .dugme.ikinci{border-color:#fff}
 .kapak img{width:440px;flex:0 1 440px}
-@media(max-width:900px){.kapak::before{display:none}.kapak .orta{flex-direction:column;align-items:flex-start;gap:56px;min-height:0;padding-block:48px 72px}.kapak .soz{flex:none;max-width:none}.kapak img{flex:none;width:min(270px,68vw);align-self:center;border-radius:50%;box-shadow:0 0 0 14px #fff,0 0 0 28px var(--lacivert),0 0 0 38px var(--kirmizi)}}
+@media(max-width:1100px){.kapak::before{display:none}.kapak .orta{flex-direction:column;align-items:flex-start;gap:56px;min-height:0;padding-block:48px 72px}.kapak .soz{flex:none;max-width:none}.kapak img{flex:none;width:min(270px,68vw);align-self:center;border-radius:50%;box-shadow:0 0 0 14px #fff,0 0 0 28px var(--lacivert),0 0 0 38px var(--kirmizi)}}
 .baslik{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:28px}
 .haberler{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 48px}
 .haber{border-top:1px solid var(--cizgi);padding:22px 0;display:flex;flex-direction:column;gap:6px}
