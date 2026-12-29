@@ -36,11 +36,12 @@ const DENEME = (() => {
       ['Örnek: 2027 aidatı hakkında bilgilendirme', 'Genel kurulda belirlenen tutar ve ödeme takvimi burada paylaşılır.', 'uyeler', '2026-12-29', true, null, null]
     ].map(([baslik, metin, hedef, tarih, gun_belli, gorsel, baglanti], i) => ({ id: i + 1, baslik, metin, hedef, tarih, gun_belli, gorsel, baglanti }));
     v.duyurular.push({ id: 99, baslik: "2027 KA151 Gençlik Çalışanları Hareketliliği başvuruları başladı", metin: "Uluslararası Projeler Dairesi koordinasyonunda 2027 yılında Strazburg (Mart), Viyana (Mayıs) ve Lizbon'da (Ekim) gerçekleştirilmesi planlanan Erasmus+ KA151 eğitimleri için katılımcı başvuruları açıldı.\n\nKimler başvurabilir: Yalnızca Gençlik ve Spor Bakanlığı bünyesindeki profesyonel gençlik çalışanları\nSon başvuru: 30 Aralık 2026, saat 17.00\n\nKaynak: Instagram, @gsbglobal", hedef: 'herkes', tarih: '2026-12-22', gun_belli: true, gorsel: "2026-12-22-ka151.jpg", baglanti: "https://forms.gle/WGiW8RE222hCNLc38", baglanti_yazi: "Başvuru formunu aç" });
+    v.duyurular.forEach((x) => { x.manset = /ka151|genel-kurul|golbasi|soylesileri/.test(x.gorsel || ''); x.manset_bitis = /ka151/.test(x.gorsel || '') ? '2026-12-30T14:00:00Z' : null; });
     v.belgeler = ['Dernek tüzüğü', 'Genel kurul gündemi', 'Vekâlet formu', 'Anlaşma protokolleri'].map((ad, i) => ({ id: i + 1, ad, baglanti: null }));
     return v;
   }
-  let v = oku('geskuder-veri-5') || ilkVeri();
-  const kaydet = () => yaz('geskuder-veri-5', v);
+  let v = oku('geskuder-veri-6') || ilkVeri();
+  const kaydet = () => yaz('geskuder-veri-6', v);
   const kim = () => oku('geskuder-oturum');
   const yon = () => kim() === 'k-admin';
   const hata = (m) => { throw new Error(m); };
@@ -89,15 +90,16 @@ const DENEME = (() => {
     const s = {
       select: () => s, eq: (k, d) => { kosul.push([k, d]); return s; },
       order: (k, o) => { sira = k; artan = !(o && o.ascending === false); return s; }, limit: (n) => { sinir = n; return s; },
-      insert: (o) => { islem = 'ekle'; kayit = o; return s; }, delete: () => { islem = 'sil'; return s; },
+      insert: (o) => { islem = 'ekle'; kayit = o; return s; }, delete: () => { islem = 'sil'; return s; }, update: (o) => { islem = 'degistir'; kayit = o; return s; },
       then: (tamam, ret) => cevap(() => {
         const uyar = (r) => kosul.every(([k, d]) => String(r[k]) === String(d));
         if (islem === 'oku') { let r = tablo(ad).filter(uyar); if (sira) r = [...r].sort((a, b) => (typeof a[sira] === 'number' ? a[sira] - b[sira] : String(a[sira]).localeCompare(String(b[sira]), 'tr')) * (artan ? 1 : -1)); return sinir ? r.slice(0, sinir) : r; }
         if (ad === 'basvurular' && islem === 'ekle') { v.basvurular.push({ id: ++v.no, durum: 'bekliyor', ...kayit }); return; }
         if (!yon()) hata('Yetkiniz yok');
+        if (islem === 'degistir') return v[ad].filter(uyar).forEach((r) => Object.assign(r, kayit));
         if (islem === 'sil') v[ad] = v[ad].filter((r) => !uyar(r));
         else if (ad === 'uyeler') uyeEkle(kayit);
-        else v[ad].push({ id: ++v.no, tarih: bugun(), gun_belli: true, ...kayit });
+        else v[ad].push({ id: ++v.no, tarih: bugun(), gun_belli: true, manset: false, manset_bitis: null, ...kayit });
       }).then(tamam, ret)
     };
     return s;

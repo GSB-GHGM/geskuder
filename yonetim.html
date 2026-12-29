@@ -7,7 +7,7 @@
 <title>Yönetici paneli | GESKUDER (deneme)</title>
 <link rel="icon" href="logo.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Inter:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="stil.css?v=3">
+<link rel="stylesheet" href="stil.css?v=4">
 </head>
 <body>
 <header class="serit">
@@ -31,12 +31,14 @@
         <div><label for="h-baslik">Başlık</label><input id="h-baslik" required maxlength="200"></div>
         <div><label for="h-metin">Metin</label><textarea id="h-metin" rows="6" maxlength="5000"></textarea></div>
         <div><label for="h-hedef">Kim görsün?</label><select id="h-hedef"><option value="herkes">Herkes</option><option value="uyeler">Yalnızca üyeler</option></select></div>
+        <label style="display:flex;align-items:center;gap:12px;margin:0;min-height:44px"><input id="h-manset" type="checkbox" style="width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--kirmizi)">Başta tut (ana sayfa manşeti)</label>
+        <div id="h-bitis-alan" hidden><label for="h-bitis">Şu tarihe kadar (isteğe bağlı)</label><input id="h-bitis" type="datetime-local"></div>
         <button class="dugme" id="h-kaydet" style="align-self:flex-start">Yayınla</button></form>
       <div style="flex:1 1 340px"><h3 style="margin-bottom:14px">Yayındakiler</h3><div id="duyurular" class="liste"></div></div>
     </section>
   </div>
 </main>
-<script src="supabase.js"></script><script src="ayar.js?v=3"></script><script src="deneme.js?v=3"></script><script src="ortak.js?v=3"></script>
+<script src="supabase.js"></script><script src="ayar.js?v=4"></script><script src="deneme.js?v=4"></script><script src="ortak.js?v=4"></script>
 <script>
 const m = $('mesaj'); let uyeler = [], ozet = [];
 const yil = () => Number($('yil').value);
@@ -83,7 +85,10 @@ async function duyurulariGetir() {
   $('duyurular').replaceChildren(...d.map((x) => {
     const sil = el('button', { type: 'button', class: 'metin-dugme' }, 'Kaldır'); let emin = false;
     sil.onclick = () => { if (!emin) { emin = true; sil.textContent = 'Kalıcı olarak kaldır'; return; } calistir(sil, m, async () => { await sor(db.from('duyurular').delete().eq('id', x.id)); await duyurulariGetir(); bildir(m, 'Duyuru kaldırıldı.'); }); };
-    return el('div', {}, el('div', { style: 'flex:1 1 200px' }, el('strong', {}, x.baslik), el('br'), el('span', { class: 'soluk kucuk-yazi' }, haberTarihi(x) + ', ' + (x.hedef === 'uyeler' ? 'yalnızca üyeler' : 'herkes'))), sil);
+    const acik = mansette(x), basa = x.hedef !== 'herkes' ? null : el('button', { type: 'button', class: 'metin-dugme' }, acik ? 'Manşetten indir' : 'Başa al');
+    if (basa) basa.onclick = () => calistir(basa, m, async () => { await sor(db.from('duyurular').update({ manset: !acik, manset_bitis: null }).eq('id', x.id)); await duyurulariGetir(); bildir(m, acik ? 'Haber manşetten indirildi.' : 'Haber manşete alındı.'); });
+    const bitis = acik && x.manset_bitis ? ', ' + new Date(x.manset_bitis).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + ' tarihine kadar' : '';
+    return el('div', {}, el('div', { style: 'flex:1 1 200px' }, el('strong', {}, x.baslik), el('br'), el('span', { class: 'soluk kucuk-yazi' }, haberTarihi(x) + ', ' + (x.hedef === 'uyeler' ? 'yalnızca üyeler' : 'herkes') + (acik ? ', manşette' + bitis : ''))), el('div', { class: 'dugmeler', style: 'gap:18px' }, basa || '', sil));
   }));
 }
 $('ara').oninput = ciz; $('suz').onchange = ciz;
@@ -92,8 +97,11 @@ $('uye-ekle').onsubmit = (o) => { o.preventDefault(); calistir($('u-kaydet'), m,
   await sor(db.from('uyeler').insert({ ad: $('u-ad').value.trim(), birim: $('u-birim').value.trim(), eposta: $('u-eposta').value.trim() })); $('uye-ekle').reset(); await uyeleriGetir(); bildir(m, 'Üye eklendi.'); }); };
 $('aidat-ekle').onsubmit = (o) => { o.preventDefault(); calistir($('a-kaydet'), m, async () => {
   const y = Number($('a-yil').value); await sor(db.rpc('aidat_tanimla', { p_yil: y, p_aylik: $('a-tur').value === 'aylik', p_tutar: Number($('a-tutar').value) })); $('aidat-ekle').reset(); await yillariGetir(y); await uyeleriGetir(); bildir(m, y + ' aidatı tanımlandı.'); }); };
+// Üyelere özel duyuru herkese açık manşete çıkmaz.
+const mansetAlani = () => { const u = $('h-hedef').value === 'uyeler'; if (u) $('h-manset').checked = false; $('h-manset').disabled = u; $('h-bitis-alan').hidden = !$('h-manset').checked; };
+$('h-manset').onchange = $('h-hedef').onchange = mansetAlani;
 $('duyuru').onsubmit = (o) => { o.preventDefault(); calistir($('h-kaydet'), m, async () => {
-  await sor(db.from('duyurular').insert({ baslik: $('h-baslik').value.trim(), metin: $('h-metin').value.trim(), hedef: $('h-hedef').value })); $('duyuru').reset(); await duyurulariGetir(); bildir(m, 'Duyuru yayınlandı.'); }); };
+  await sor(db.from('duyurular').insert({ baslik: $('h-baslik').value.trim(), metin: $('h-metin').value.trim(), hedef: $('h-hedef').value, manset: $('h-manset').checked && $('h-hedef').value === 'herkes', manset_bitis: $('h-manset').checked && $('h-bitis').value ? new Date($('h-bitis').value).toISOString() : null })); $('duyuru').reset(); mansetAlani(); await duyurulariGetir(); bildir(m, 'Duyuru yayınlandı.'); }); };
 (async () => {
   try {
     if (!(await oturumGerekli())) return;

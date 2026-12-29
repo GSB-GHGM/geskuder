@@ -65,11 +65,13 @@ function sekmeler(kap, liste, acilinca) {
 }
 
 const haberTarihi = (x) => new Date(x.tarih + 'T12:00').toLocaleDateString('tr-TR', x.gun_belli === false ? { month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long', year: 'numeric' });
-function haberKutusu(x, one) {
+const haberBaglantisi = (x, sinif) => x.baglanti && x.baglanti.startsWith('https://')
+  ? el('a', { href: x.baglanti, rel: 'noopener', class: sinif }, x.baglanti_yazi || (/instagram\.com/.test(x.baglanti) ? "Instagram'da gör" : 'Kaynağı gör')) : null;
+const mansette = (x) => x.manset && x.hedef === 'herkes' && (!x.manset_bitis || new Date(x.manset_bitis) > new Date());
+function haberKutusu(x) {
   // Fotoğraf gorseller klasörüne eklenince kendiliğinden görünür, yoksa logolu kapak çıkar.
   const bos = () => el('div', { class: 'haber-bos' }, el('img', { src: 'logo.png', alt: '' }));
-  const foto = x.gorsel ? el('img', { src: 'gorseller/' + x.gorsel, alt: one === true ? 'Afiş: ' + x.baslik : '', onerror: (o) => o.target.replaceWith(bos()) }) : bos();
-  return el('article', { class: 'haber' + (one === true ? ' one' : '') }, foto, el('div', { class: 'haber-yazi' },
-    el('span', { class: 'tarih' }, haberTarihi(x) + (x.hedef === 'uyeler' ? ', üyelere özel' : '')), el('h3', {}, x.baslik), el('p', {}, x.metin),
-    x.baglanti && x.baglanti.startsWith('https://') ? el('a', { href: x.baglanti, rel: 'noopener', class: one === true ? 'dugme' : '' }, x.baglanti_yazi || (/instagram\.com/.test(x.baglanti) ? "Instagram'da gör" : 'Kaynağı gör')) : null));
+  const foto = x.gorsel ? el('img', { src: 'gorseller/' + x.gorsel, alt: '', onerror: (o) => o.target.replaceWith(bos()) }) : bos();
+  return el('article', { class: 'haber' }, foto, el('div', { class: 'haber-yazi' },
+    el('span', { class: 'tarih' }, haberTarihi(x) + (x.hedef === 'uyeler' ? ', üyelere özel' : '')), el('h3', {}, x.baslik), el('p', {}, x.metin), haberBaglantisi(x, '')));
 }

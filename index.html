@@ -7,7 +7,7 @@
 <title>GESKUDER | Gençlik ve Spor Kariyer Uzmanları Derneği (deneme)</title>
 <link rel="icon" href="logo.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Inter:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="stil.css?v=3">
+<link rel="stylesheet" href="stil.css?v=4">
 </head>
 <body>
 <div class="taslak">Deneme sitesi, derneğin resmî yayını değildir. Üye ve aidat bilgileri uydurmadır.</div>
@@ -19,14 +19,17 @@
   </nav>
 </header>
 <main>
-<section class="kapak"><div class="orta">
+<section class="manset" id="manset" aria-roledescription="döngü" aria-label="Öne çıkanlar">
+<div class="sayfalar" id="sayfalar"><div class="sayfa kapak"><div class="orta">
   <div class="soz">
     <h1>Gençlik ve spor uzmanlarının ortak çatısı</h1>
     <p>Meslektaşlarımızın dayanışması, özlük hakları ve mesleki gelişimi için Ankara'da kurulan meslek derneğiyiz.</p>
     <div class="dugmeler"><a class="dugme ikinci" href="#uyelik">Üye olmak istiyorum</a><a class="dugme" href="giris.html">Aidatımı görüntüle</a></div>
   </div>
   <img src="logo.png" alt="GESKUDER logosu" width="440" height="440">
-</div></section>
+</div></div></div>
+<div class="manset-alt" id="manset-alt" hidden><div class="orta"><button type="button" id="m-geri" aria-label="Önceki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="noktalar" style="display:flex"></span><button type="button" id="m-ileri" aria-label="Sonraki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" id="m-dur"></button></div></div>
+</section>
 
 <section id="haberler" class="orta bolum">
   <div class="baslik"><h2>Haberler ve duyurular</h2></div>
@@ -79,15 +82,38 @@
   <div class="dikey"><strong>İletişim</strong><span>Çankaya / Ankara</span><span>E-posta ve telefon eklenecek</span></div>
   <div class="dikey"><strong>Üyeler için</strong><a href="giris.html">Üye girişi</a><a href="#uyelik">Üyelik başvurusu</a></div>
 </div></footer>
-<script src="supabase.js"></script><script src="ayar.js?v=3"></script><script src="deneme.js?v=3"></script><script src="ortak.js?v=3"></script>
+<script src="supabase.js"></script><script src="ayar.js?v=4"></script><script src="deneme.js?v=4"></script><script src="ortak.js?v=4"></script>
 <script>
+function mansetKur(haberler) {
+  if (!haberler.length) return;
+  const kap = $('sayfalar'), sakin = matchMedia('(prefers-reduced-motion: reduce)');
+  kap.prepend(...haberler.map((x) => el('div', { class: 'sayfa kapak haberli' }, el('div', { class: 'orta' },
+    el('div', { class: 'soz' }, el('span', { class: 'tarih' }, haberTarihi(x)), el('h2', {}, x.baslik), el('p', {}, x.metin.split('\n\n').slice(0, 2).join('\n\n')), haberBaglantisi(x, 'dugme ikinci')),
+    el('img', { src: x.gorsel ? 'gorseller/' + x.gorsel : 'logo.png', alt: '', onerror: (o) => { if (!/logo\.png$/.test(o.target.src)) o.target.src = 'logo.png'; } })))));
+  const sayfa = [...kap.children]; let no = 0, bekle = false, durdu = sakin.matches, sayac;
+  const nokta = sayfa.map((s, i) => el('button', { type: 'button', class: 'nokta', 'aria-label': (i + 1) + '. sayfa', onclick: () => git(i) }, el('i')));
+  $('noktalar').replaceChildren(...nokta);
+  const isaretle = () => sayfa.forEach((s, i) => { s.inert = i !== no; nokta[i].setAttribute('aria-current', String(i === no)); });
+  const kur = () => { clearInterval(sayac); if (!durdu) sayac = setInterval(() => { if (!bekle && !document.hidden) git(no + 1); }, 7000); };
+  const git = (i) => { no = (i + sayfa.length) % sayfa.length; isaretle(); kap.scrollTo({ left: no * kap.clientWidth, behavior: sakin.matches ? 'auto' : 'smooth' }); kur(); };
+  const durYaz = () => { $('m-dur').setAttribute('aria-label', durdu ? 'Otomatik geçişi başlat' : 'Otomatik geçişi durdur'); $('m-dur').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (durdu ? '<path d="M8 5l11 7-11 7z"/>' : '<path d="M8 5v14M16 5v14"/>') + '</svg>'; };
+  $('m-geri').onclick = () => git(no - 1); $('m-ileri').onclick = () => git(no + 1); $('m-dur').onclick = () => { durdu = !durdu; durYaz(); kur(); };
+  // Parmakla kaydırma bitince hangi sayfada kalındığını yakalar.
+  let son; kap.addEventListener('scroll', () => { clearTimeout(son); son = setTimeout(() => { const i = Math.round(kap.scrollLeft / kap.clientWidth); if (i !== no) { no = i; isaretle(); kur(); } }, 140); });
+  addEventListener('resize', () => kap.scrollTo({ left: no * kap.clientWidth, behavior: 'auto' }));
+  const m = $('manset');
+  m.addEventListener('pointerenter', (o) => { if (o.pointerType === 'mouse') bekle = true; }); m.addEventListener('pointerleave', () => { bekle = false; });
+  m.addEventListener('focusin', (o) => { if (o.target.matches(':focus-visible')) bekle = true; }); m.addEventListener('focusout', () => { bekle = false; });
+  kap.scrollTo({ left: 0, behavior: 'auto' }); $('manset-alt').hidden = false; isaretle(); durYaz(); kur();
+}
 (async () => {
   const kap = $('haber-liste');
   try {
     const d = await sor(db.from('duyurular').select('*').eq('hedef', 'herkes').order('tarih', { ascending: false }).limit(60));
-    kap.replaceChildren(...(d.length ? d.slice(0, 7).map((x, i) => haberKutusu(x, i === 0)) : [el('p', { class: 'soluk' }, 'Henüz duyuru yok.')]));
-    $('tumu').hidden = d.length <= 7;
-    $('tumu').onclick = () => { kap.append(...d.slice(7).map((x) => haberKutusu(x))); $('tumu').hidden = true; };
+    kap.replaceChildren(...(d.length ? d.slice(0, 6).map(haberKutusu) : [el('p', { class: 'soluk' }, 'Henüz duyuru yok.')]));
+    mansetKur(d.filter(mansette).slice(0, 6));
+    $('tumu').hidden = d.length <= 6;
+    $('tumu').onclick = () => { kap.append(...d.slice(6).map(haberKutusu)); $('tumu').hidden = true; };
   } catch (e) { kap.replaceChildren(el('p', { class: 'soluk' }, 'Duyurular şu an yüklenemedi.')); }
 })();
 $('basvuru').addEventListener('submit', (o) => {
