@@ -36,12 +36,12 @@ const DENEME = (() => {
       ['Örnek: 2027 aidatı hakkında bilgilendirme', 'Genel kurulda belirlenen tutar ve ödeme takvimi burada paylaşılır.', 'uyeler', '2026-12-29', true, null, null]
     ].map(([baslik, metin, hedef, tarih, gun_belli, gorsel, baglanti], i) => ({ id: i + 1, baslik, metin, hedef, tarih, gun_belli, gorsel, baglanti }));
     v.duyurular.push({ id: 99, baslik: "2027 KA151 Gençlik Çalışanları Hareketliliği başvuruları başladı", metin: "Uluslararası Projeler Dairesi koordinasyonunda 2027 yılında Strazburg (Mart), Viyana (Mayıs) ve Lizbon'da (Ekim) gerçekleştirilmesi planlanan Erasmus+ KA151 eğitimleri için katılımcı başvuruları açıldı.\n\nKimler başvurabilir: Yalnızca Gençlik ve Spor Bakanlığı bünyesindeki profesyonel gençlik çalışanları\nSon başvuru: 30 Aralık 2026, saat 17.00\n\nKaynak: Instagram, @gsbglobal", hedef: 'herkes', tarih: '2026-12-22', gun_belli: true, gorsel: "2026-12-22-ka151.jpg", baglanti: "https://forms.gle/WGiW8RE222hCNLc38", baglanti_yazi: "Başvuru formunu aç" });
-    v.duyurular.forEach((x) => { x.manset = /ka151|genel-kurul|golbasi|soylesileri/.test(x.gorsel || ''); x.manset_bitis = /ka151/.test(x.gorsel || '') ? '2026-12-30T14:00:00Z' : null; });
+    v.duyurular.forEach((x) => { x.manset = /ka151|genel-kurul|golbasi|soylesileri/.test(x.gorsel || ''); x.manset_bitis = null; });
     v.belgeler = ['Dernek tüzüğü', 'Genel kurul gündemi', 'Vekâlet formu', 'Anlaşma protokolleri'].map((ad, i) => ({ id: i + 1, ad, baglanti: null }));
     return v;
   }
-  let v = oku('geskuder-veri-6') || ilkVeri();
-  const kaydet = () => yaz('geskuder-veri-6', v);
+  let v = oku('geskuder-veri-7') || ilkVeri();
+  const kaydet = () => yaz('geskuder-veri-7', v);
   const kim = () => oku('geskuder-oturum');
   const yon = () => kim() === 'k-admin';
   const hata = (m) => { throw new Error(m); };
